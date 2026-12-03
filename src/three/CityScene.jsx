@@ -4,6 +4,7 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import Car from './Car.jsx'
 import Studio from './Studio.jsx'
 import useInView from '../hooks/useInView.js'
+import { DPR, isMobile } from '../perf.js'
 
 const STEP = 3
 // route along the road grid, pickup -> drop
@@ -124,10 +125,10 @@ export default function CityScene() {
     <div ref={wrap} className="canvas-fill">
       <Canvas
         frameloop={inView ? 'always' : 'never'}
-        dpr={[1, 1.75]}
+        dpr={DPR}
         camera={{ position: [6, 15, 9], fov: 32 }}
         onCreated={({ camera }) => camera.lookAt(0, 0, 0)}
-        gl={{ antialias: true }}
+        gl={{ powerPreference: 'high-performance', antialias: !isMobile }}
       >
         <color attach="background" args={['#1F2937']} />
         <fog attach="fog" args={['#1F2937', 14, 30]} />

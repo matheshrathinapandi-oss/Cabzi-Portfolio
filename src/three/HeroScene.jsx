@@ -8,6 +8,8 @@ import gsap from 'gsap'
 import Car from './Car.jsx'
 import Studio from './Studio.jsx'
 import useInView from '../hooks/useInView.js'
+import { DPR, TEX, isMobile } from '../perf.js'
+import { markSceneReady, onReveal } from '../loader.js'
 
 const BG = '#090b10'
 
@@ -15,9 +17,13 @@ const BG = '#090b10'
 function Rig({ intro, mouse }) {
   const { camera, size } = useThree()
   const look = useRef(new THREE.Vector3())
-  useFrame((state) => {
+  const scroll = useRef(0)
+  useFrame((state, delta) => {
     const mobile = size.width < 900
-    const p = THREE.MathUtils.clamp(window.scrollY / window.innerHeight, 0, 1)
+    // ease toward the scroll position so touch scrolling doesn't make the camera jump
+    const target = THREE.MathUtils.clamp(window.scrollY / window.innerHeight, 0, 1)
+    scroll.current = THREE.MathUtils.damp(scroll.current, target, 6, delta)
+    const p = scroll.current
     const t = intro.current.t
     const e = state.clock.elapsedTime
     const angle = THREE.MathUtils.lerp(-1.25, 0.95, t) + p * 1.1 + mouse.current.x * 0.12 + Math.sin(e * 0.12) * 0.05
@@ -41,21 +47,31 @@ function Stage({ mouse }) {
   const wave = useRef(0)
   const bubble = useRef()
   useEffect(() => {
-    const tl = gsap.timeline({ delay: 0.2 })
-    tl.to(intro.current, { t: 1, duration: 3, ease: 'power3.out' })
-    // headlights flicker on like a real ignition
-    tl.to(intro.current, {
-      keyframes: [
-        { lights: 1, duration: 0.05 }, { lights: 0.1, duration: 0.08 },
-        { lights: 0.9, duration: 0.05 }, { lights: 0.3, duration: 0.12 }, { lights: 1, duration: 0.3 },
-      ],
-    }, 1.4)
-    // the driver waves hello every few seconds once the car is lit
-    const waveTl = gsap.timeline({ delay: 2.6, repeat: -1, repeatDelay: 2.4 })
-    waveTl.to(wave, { current: 1, duration: 0.45, ease: 'back.out(2)' })
-      .to(wave, { current: 0, duration: 0.5, ease: 'power2.inOut' }, '+=2.6')
-    return () => { tl.kill(); waveTl.kill() }
+    let tl, waveTl
+    // the intro (camera dolly + headlight ignition) starts as the preloader slides away
+    const offReveal = onReveal(() => {
+      tl = gsap.timeline({ delay: 0.15 })
+      tl.to(intro.current, { t: 1, duration: 3, ease: 'power3.out' })
+      // headlights flicker on like a real ignition
+      tl.to(intro.current, {
+        keyframes: [
+          { lights: 1, duration: 0.05 }, { lights: 0.1, duration: 0.08 },
+          { lights: 0.9, duration: 0.05 }, { lights: 0.3, duration: 0.12 }, { lights: 1, duration: 0.3 },
+        ],
+      }, 1.4)
+      // the driver waves hello every few seconds once the car is lit
+      waveTl = gsap.timeline({ delay: 2.6, repeat: -1, repeatDelay: 2.4 })
+      waveTl.to(wave, { current: 1, duration: 0.45, ease: 'back.out(2)' })
+        .to(wave, { current: 0, duration: 0.5, ease: 'power2.inOut' }, '+=2.6')
+    })
+    return () => { offReveal(); tl?.kill(); waveTl?.kill() }
   }, [wave])
+
+  // tell the preloader once the scene has actually drawn a few frames
+  const frames = useRef(0)
+  useFrame(() => {
+    if (frames.current < 3 && ++frames.current === 3) markSceneReady()
+  })
 
   useFrame(() => {
     if (!bubble.current) return
@@ -75,17 +91,17 @@ function Stage({ mouse }) {
           <strong>Almost here!</strong> See you soon.
         </div>
       </Html>
-      <ContactShadows position={[0, 0.005, 0]} opacity={0.85} scale={12} blur={2.4} far={3} resolution={1024} color="#000000" />
+      <ContactShadows position={[0, 0.005, 0]} opacity={0.85} scale={12} blur={2.4} far={3} resolution={TEX} color="#000000" />
       <mesh rotation-x={-Math.PI / 2}>
         <planeGeometry args={[80, 80]} />
         <MeshReflectorMaterial
-          blur={[400, 120]} resolution={1024} mixBlur={1} mixStrength={3} roughness={0.9}
+          blur={isMobile ? [200, 60] : [400, 120]} resolution={TEX} mixBlur={1} mixStrength={3} roughness={0.9}
           depthScale={1.1} minDepthThreshold={0.4} maxDepthThreshold={1.4}
           color="#0c0f15" metalness={0.6} mirror={0.6}
         />
       </mesh>
-      <Sparkles count={70} scale={[16, 4, 16]} position={[0, 2, 0]} size={2.2} speed={0.25} opacity={0.35} color="#ffb36b" />
-      <EffectComposer disableNormalPass multisampling={4}>
+      <Sparkles count={isMobile ? 30 : 70} scale={[16, 4, 16]} position={[0, 2, 0]} size={2.2} speed={0.25} opacity={0.35} color="#ffb36b" />
+      <EffectComposer disableNormalPass multisampling={isMobile ? 0 : 4}>
         <Bloom luminanceThreshold={1} luminanceSmoothing={0.2} intensity={0.9} mipmapBlur />
         <Vignette eskil={false} offset={0.25} darkness={0.75} />
       </EffectComposer>
@@ -113,9 +129,9 @@ export default function HeroScene() {
     <div ref={wrap} className="canvas-fill">
       <Canvas
         frameloop={inView ? 'always' : 'never'}
-        dpr={[1, 1.75]}
+        dpr={DPR}
         camera={{ position: [8, 2, 9], fov: 32, near: 0.1, far: 100 }}
-        gl={{ antialias: false, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
+        gl={{ powerPreference: 'high-performance', antialias: false, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       >
         <color attach="background" args={[BG]} />
         <fog attach="fog" args={[BG, 13, 30]} />

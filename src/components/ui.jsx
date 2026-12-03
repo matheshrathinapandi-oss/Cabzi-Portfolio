@@ -1,7 +1,6 @@
 export function Logo({ size = 38 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true" className="logo-mark">
-      <rect width="512" height="512" rx="112" fill="#FFFFFF" />
+    <svg width={size} height={Math.round(size * 282 / 328)} viewBox="92 115 328 282" aria-hidden="true" className="logo-mark">
       <path d="M310.9 178.2 A110 110 0 1 0 310.9 333.8" fill="none" stroke="#B45700" strokeWidth="52.6" strokeLinecap="round" />
       <circle cx="378.9" cy="256" r="31.6" fill="none" stroke="#15803D" strokeOpacity="0.35" strokeWidth="9.5" />
       <circle cx="378.9" cy="256" r="16.8" fill="#15803D" />

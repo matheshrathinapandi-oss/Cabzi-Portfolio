@@ -122,7 +122,8 @@ export default function BookingStory() {
         start: 'top top',
         end: '+=500%',
         pin: true,
-        scrub: true,
+        anticipatePin: 1,
+        scrub: 0.6,
         onUpdate: (self) => {
           const p = self.progress
           progress.current = p

@@ -26,7 +26,7 @@ export default function Header() {
       <div className="container header-row">
         <a href="#top" className="brand" onClick={(e) => go(e, '#top')}>
           <Logo />
-          <span>cabzi</span>
+          <span>Cabzi</span>
         </a>
         <button className="menu-btn" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <span /><span />
@@ -35,7 +35,6 @@ export default function Header() {
           {LINKS.map(([href, label]) => (
             <a key={href} href={href} onClick={(e) => go(e, href)}>{label}</a>
           ))}
-          <a href="#book" className="btn btn-pill" onClick={(e) => go(e, '#book')}>Join waitlist</a>
         </nav>
       </div>
     </header>

@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect } from 'react'
 import Lenis from 'lenis'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { isMobile } from './perf.js'
+import { onReveal } from './loader.js'
 import Header from './components/Header.jsx'
 import Hero from './components/Hero.jsx'
 import Marquee from './components/Marquee.jsx'
@@ -10,6 +12,9 @@ import BookingStory from './components/BookingStory.jsx'
 import { Safety, Steps, Faq, AppCta } from './components/Sections.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
+// phones: don't recalculate every trigger when the address bar shows/hides (causes jumps)
+ScrollTrigger.config({ ignoreMobileResize: true })
+const SCRUB = 0.6 // seconds of catch-up on scroll-linked animations - smooths out jerky scrolling
 
 /** 3D tilt + moving glare on every [data-tilt] card (mouse only) */
 function useTilt() {
@@ -47,13 +52,17 @@ function useTilt() {
 export default function App() {
   // Lenis smooth scroll, driven by GSAP's ticker so ScrollTrigger stays in sync
   useEffect(() => {
-    const lenis = new Lenis({ duration: 1.15, smoothWheel: true })
+    const lenis = new Lenis({ duration: 1.15, smoothWheel: true, syncTouch: false })
     window.lenis = lenis
     lenis.on('scroll', ScrollTrigger.update)
+    // no scrolling while the preloader is up
+    lenis.stop()
+    const offReveal = onReveal(() => lenis.start())
     const tick = (t) => lenis.raf(t * 1000)
     gsap.ticker.add(tick)
     gsap.ticker.lagSmoothing(0)
     return () => {
+      offReveal()
       gsap.ticker.remove(tick)
       lenis.destroy()
       window.lenis = undefined
@@ -64,16 +73,17 @@ export default function App() {
 
   useLayoutEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let heroIn
     const ctx = gsap.context(() => {
-      // hero copy: masked line reveal
-      gsap.from('.hero-in', { yPercent: 110, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.1, delay: 0.4 })
+      // hero copy: masked line reveal, held until the preloader slides away
+      heroIn = gsap.from('.hero-in', { yPercent: 110, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.1, delay: 0.35, paused: true, immediateRender: true })
 
       if (reduce) return
 
       // hero copy drifts up and fades as you scroll into the page
       gsap.to('.hero-copy', {
         y: -120, opacity: 0, ease: 'none',
-        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true },
+        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: SCRUB },
       })
 
       // headings: words rise out of their masks
@@ -86,8 +96,9 @@ export default function App() {
 
       // paragraphs: un-blur into place
       gsap.utils.toArray('[data-fade]').forEach((el) => {
+        // blur filters are expensive on phones - fade and rise only there
         gsap.from(el, {
-          opacity: 0, y: 24, filter: 'blur(10px)', duration: 1.1, ease: 'power3.out',
+          opacity: 0, y: 24, ...(isMobile ? {} : { filter: 'blur(10px)' }), duration: 1.1, ease: 'power3.out',
           scrollTrigger: { trigger: el, start: 'top 90%' },
         })
       })
@@ -111,7 +122,7 @@ export default function App() {
       // how-it-works progress line fills with scroll
       gsap.fromTo('.steps-fill', { scaleX: 0 }, {
         scaleX: 1, ease: 'none',
-        scrollTrigger: { trigger: '.steps-section', start: 'top 70%', end: 'bottom 60%', scrub: true },
+        scrollTrigger: { trigger: '.steps-section', start: 'top 70%', end: 'bottom 60%', scrub: SCRUB },
       })
 
       // OTP digits flip in
@@ -123,22 +134,12 @@ export default function App() {
       // app CTA scales up out of the page
       gsap.fromTo('.app-cta', { scale: 0.92, borderRadius: 64 }, {
         scale: 1, borderRadius: 36, ease: 'none',
-        scrollTrigger: { trigger: '.app-cta', start: 'top bottom', end: 'center center', scrub: true },
-      })
-
-      // marquee leans with scroll velocity
-      const skew = gsap.quickTo('.marquee-track', 'skewX', { duration: 0.5, ease: 'power3.out' })
-      ScrollTrigger.create({
-        trigger: '.marquee',
-        start: 'top bottom',
-        end: 'bottom top',
-        onUpdate: (self) => skew(gsap.utils.clamp(-12, 12, self.getVelocity() / -250)),
-        onLeave: () => skew(0),
-        onLeaveBack: () => skew(0),
+        scrollTrigger: { trigger: '.app-cta', start: 'top bottom', end: 'center center', scrub: SCRUB },
       })
     })
     ScrollTrigger.refresh()
-    return () => ctx.revert()
+    const offReveal = onReveal(() => heroIn.play())
+    return () => { offReveal(); ctx.revert() }
   }, [])
 
   return (

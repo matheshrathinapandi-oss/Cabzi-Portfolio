@@ -46,7 +46,7 @@ export default function Hero() {
               </label>
               <button type="submit" className="btn btn-accent btn-block" disabled={sent}>{sent ? "You're on the list ✓" : 'Join the waitlist'}</button>
               <span className="book-note" role="status">
-                {sent ? `Thanks${name ? `, ${name}` : ''}! We'll let you know the day cabzi goes live.` : 'Early riders get launch-day offers. No spam, ever.'}
+                {sent ? `Thanks${name ? `, ${name}` : ''}! We'll let you know the day Cabzi goes live.` : 'Early riders get launch-day offers. No spam, ever.'}
               </span>
             </form>
           </div>

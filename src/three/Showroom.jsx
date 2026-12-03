@@ -1,10 +1,11 @@
-import { Suspense, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import * as THREE from 'three'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, MeshReflectorMaterial, OrbitControls } from '@react-three/drei'
 import Car from './Car.jsx'
 import Studio from './Studio.jsx'
 import useInView from '../hooks/useInView.js'
+import { DPR, isMobile } from '../perf.js'
 
 const OFF = 13
 
@@ -52,6 +53,17 @@ function DrivingCar({ type, active, color }) {
   )
 }
 
+/** OrbitControls sets touch-action: none, which traps the page scroll on phones.
+ *  Allow vertical swipes to scroll the page; sideways drags still turn the car. */
+function AllowPageScroll() {
+  const gl = useThree((s) => s.gl)
+  useEffect(() => {
+    const id = setTimeout(() => { gl.domElement.style.touchAction = 'pan-y' })
+    return () => clearTimeout(id)
+  }, [gl])
+  return null
+}
+
 export default function Showroom({ active, color }) {
   const wrap = useRef()
   const inView = useInView(wrap)
@@ -59,9 +71,9 @@ export default function Showroom({ active, color }) {
     <div ref={wrap} className="canvas-fill">
       <Canvas
         frameloop={inView ? 'always' : 'never'}
-        dpr={[1, 1.75]}
+        dpr={DPR}
         camera={{ position: [5.6, 2.1, 7.2], fov: 30, near: 0.1, far: 100 }}
-        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
+        gl={{ powerPreference: 'high-performance', antialias: !isMobile, toneMapping: THREE.ACESFilmicToneMapping }}
       >
         <color attach="background" args={['#0d1016']} />
         <fog attach="fog" args={['#0d1016', 12, 26]} />
@@ -70,16 +82,17 @@ export default function Showroom({ active, color }) {
           {['hatchback', 'sedan', 'suv'].map((t) => (
             <DrivingCar key={t} type={t} active={active === t} color={color} />
           ))}
-          <ContactShadows position={[0, 0.005, 0]} opacity={0.8} scale={30} blur={2.2} far={3} resolution={512} frames={Infinity} />
+          <ContactShadows position={[0, 0.005, 0]} opacity={0.8} scale={30} blur={2.2} far={3} resolution={isMobile ? 256 : 512} frames={Infinity} />
           <mesh rotation-x={-Math.PI / 2}>
             <planeGeometry args={[80, 80]} />
-            <MeshReflectorMaterial blur={[300, 80]} resolution={512} mixBlur={1} mixStrength={2} roughness={0.95}
+            <MeshReflectorMaterial blur={isMobile ? [150, 40] : [300, 80]} resolution={isMobile ? 256 : 512} mixBlur={1} mixStrength={2} roughness={0.95}
               depthScale={1} minDepthThreshold={0.4} maxDepthThreshold={1.4} color="#10141b" metalness={0.5} mirror={0.5} />
           </mesh>
           <OrbitControls
             makeDefault enablePan={false} enableZoom={false} target={[0, 0.75, 0]}
             minPolarAngle={0.95} maxPolarAngle={1.45} autoRotate autoRotateSpeed={0.5} enableDamping
           />
+          <AllowPageScroll />
         </Suspense>
       </Canvas>
     </div>

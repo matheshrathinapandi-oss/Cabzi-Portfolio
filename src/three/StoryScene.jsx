@@ -6,6 +6,7 @@ import Car from './Car.jsx'
 import Person from './Person.jsx'
 import Studio from './Studio.jsx'
 import useInView from '../hooks/useInView.js'
+import { DPR, isMobile } from '../perf.js'
 
 /*
  * Scroll-scrubbed ride: p (0..1) comes from the pinned ScrollTrigger.
@@ -259,7 +260,7 @@ function Story({ progress }) {
       <group ref={driver} rotation-y={-0.7}>
         <Person shirt="#F3F4F6" pants="#1F2937" cap="#B45700" waveRef={driverWave} walkRef={walkD} />
         <Html position={[0, 2.25, 0]} center zIndexRange={[5, 0]}>
-          <div ref={bubbleD} className="speech"><strong>Hello!</strong> I'm your cabzi driver.</div>
+          <div ref={bubbleD} className="speech"><strong>Hello!</strong> I'm your Cabzi driver.</div>
         </Html>
       </group>
 
@@ -290,9 +291,9 @@ export default function StoryScene({ progress }) {
     <div ref={wrap} className="canvas-fill">
       <Canvas
         frameloop={inView ? 'always' : 'never'}
-        dpr={[1, 1.75]}
+        dpr={DPR}
         camera={{ position: [-3, 4, 14], fov: 34, near: 0.1, far: 200 }}
-        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
+        gl={{ powerPreference: 'high-performance', antialias: !isMobile, toneMapping: THREE.ACESFilmicToneMapping }}
       >
         <color attach="background" args={[SKY]} />
         <fog attach="fog" args={[SKY, 30, 80]} />

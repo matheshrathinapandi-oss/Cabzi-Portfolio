@@ -1,25 +1,27 @@
 import { useState } from 'react'
 import Showroom from '../three/Showroom.jsx'
-import { scrollToHash } from './ui.jsx'
+import { Check, scrollToHash } from './ui.jsx'
 import SplitText from './SplitText.jsx'
 
-const RIDES = [
-  { id: 'hatchback', name: 'Hatchback', seats: 4, eta: '2 min', text: 'Quick city hops for up to 4. The lightest fare.' },
-  { id: 'sedan', name: 'Sedan', seats: 4, eta: '3 min', text: 'More boot space for station and airport runs.', badge: 'Launch pick' },
-  { id: 'suv', name: 'SUV', seats: 6, eta: '5 min', text: 'Family trips and groups of up to 6.' },
-]
+const CAR_COLOR = '#B45700'
 
-const PAINTS = [
-  ['#B45700', 'Cabzi amber'],
-  ['#111827', 'Midnight'],
-  ['#E9E6DF', 'Pearl white'],
-  ['#8E979F', 'Silver'],
-  ['#15803D', 'Forest'],
+const RIDES = [
+  {
+    id: 'hatchback', name: 'Hatchback', text: 'Quick city hops for up to 4. The lightest fare.',
+    perks: ['Up to 4 riders', '1 small bag', 'AC available', 'Best for short city trips'],
+  },
+  {
+    id: 'sedan', name: 'Sedan', badge: 'Launch pick', text: 'More boot space for station and airport runs.',
+    perks: ['Up to 4 riders', '2 large bags', 'AC available', 'Best for station and airport runs'],
+  },
+  {
+    id: 'suv', name: 'SUV', text: 'Family trips and groups of up to 6.',
+    perks: ['Up to 6 riders', '3 large bags', 'AC available', 'Best for families and groups'],
+  },
 ]
 
 export default function Rides() {
   const [active, setActive] = useState('sedan')
-  const [paint, setPaint] = useState(PAINTS[0][0])
   const ride = RIDES.find((r) => r.id === active)
 
   return (
@@ -33,7 +35,7 @@ export default function Rides() {
 
       <div className="showroom container" data-reveal>
         <div className="showroom-stage">
-          <Showroom active={active} color={paint} />
+          <Showroom active={active} color={CAR_COLOR} />
           <span className="drag-hint">Drag to look around</span>
         </div>
 
@@ -52,15 +54,11 @@ export default function Rides() {
               {ride.badge && <span className="badge">{ride.badge}</span>}
             </div>
             <p>{ride.text}</p>
-          </div>
-
-          <div className="paints">
-            <span className="paints-label">Paint · {PAINTS.find((p) => p[0] === paint)[1]}</span>
-            <div className="swatches">
-              {PAINTS.map(([hex, label]) => (
-                <button key={hex} className={`swatch ${paint === hex ? 'is-active' : ''}`} style={{ '--c': hex }} aria-label={label} aria-pressed={paint === hex} onClick={() => setPaint(hex)} />
+            <ul className="ride-perks">
+              {ride.perks.map((p, i) => (
+                <li key={p} style={{ '--i': i }}><Check />{p}</li>
               ))}
-            </div>
+            </ul>
           </div>
 
           <a href="#book" className="btn btn-accent btn-block" onClick={(e) => scrollToHash(e, '#book')}>Notify me for {ride.name}</a>

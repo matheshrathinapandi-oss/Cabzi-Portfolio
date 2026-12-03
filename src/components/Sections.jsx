@@ -68,10 +68,10 @@ export function Steps() {
 }
 
 const FAQS = [
-  ['When is cabzi launching?', "Very soon. We're finishing driver onboarding and testing. Join the waitlist and you'll hear the moment we go live."],
+  ['When is Cabzi launching?', "Very soon. We're finishing driver onboarding and testing. Join the waitlist and you'll hear the moment we go live."],
   ['What do I get for joining the waitlist?', 'Early access on launch day and launch-day ride offers. We only message you about the launch.'],
   ['How will fares work?', 'A base fare, plus the distance on the road you actually drove and the real time of your ride. Night and busy-hour prices are shown before you book.'],
-  ['I have a car. Can I drive with cabzi?', 'Yes. Tap Register interest below and we will walk you through verification before launch, so you can start earning on day one.'],
+  ['I have a car. Can I drive with Cabzi?', 'Yes. Tap Register interest below and we will walk you through verification before launch, so you can start earning on day one.'],
 ]
 
 export function Faq() {
@@ -119,7 +119,7 @@ export function AppCta() {
       <section id="drive" className="container drive-wrap">
         <div className="drive" data-reveal>
           <span>
-            <strong>Have a car? Drive with cabzi from day one.</strong>
+            <strong>Have a car? Drive with Cabzi from day one.</strong>
             <span>Register now and be ready to earn the day we launch.</span>
           </span>
           <a href="[DRIVER APP LINK]" className="btn btn-pill">Register interest</a>
@@ -127,7 +127,7 @@ export function AppCta() {
       </section>
 
       <footer className="container footer">
-        <span>© 2026 cabzi</span>
+        <span>© 2026 Cabzi</span>
         <nav aria-label="Footer">
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
